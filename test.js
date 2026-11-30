@@ -1,0 +1,17 @@
+const L = require('./logic.js');
+const ok = (n, c) => console.log(c ? 'PASS' : 'FAIL', n);
+const R = [{ id: 1, name: 'Sharma garu', salary: 5000 }, { id: 2, name: 'Reddy garu' }, { id: 3, name: 'Fatima aunty' }, { id: 4, name: 'Sharma madam' }];
+let p = L.parse('Ivala Sharma garu intiki vellanu, kani Reddy garu intiki vellaledu, jwaram vachindi', R.slice(0, 3));
+ok('roman attendance', p.type === 'att' && p.items.length === 2 && p.items[0].status === 'present' && p.items[1].status === 'absent' && /jwaram/.test(p.items[1].reason) && p.items[1].emps[0].id === 2);
+const TE = [{ id: 1, name: 'శర్మ గారు' }, { id: 2, name: 'రెడ్డి గారు' }];
+p = L.parse('ఈ రోజు శర్మ గారి ఇంటికి వెళ్ళాను, రెడ్డి గారి ఇంటికి వెళ్ళలేదు, జ్వరం వచ్చింది', TE);
+ok('telugu script attendance', p.type === 'att' && p.items.length === 2 && p.items[0].status === 'present' && p.items[1].status === 'absent' && p.items[1].emps[0].id === 2);
+p = L.parse('Sarma garu daggara rendu vela rupayalu advance teeskunnanu', R.slice(0, 3)); ok('fuzzy+advance', p.type === 'adv' && p.amount === 2000 && p.emps[0].id === 1);
+p = L.parse('శర్మ గారి దగ్గర రెండు వేల రూపాయలు అడ్వాన్స్ తీసుకున్నాను', TE); ok('telugu advance', p.type === 'adv' && p.amount === 2000);
+p = L.parse('Sharma ki vellanu', R); ok('ambiguous asks', p.items[0].emps.length === 2);
+ok('amounts', L.amount('aidu velu') === 5000 && L.amount('two thousand') === 2000 && L.amount('5,000 rupayalu') === 5000 && L.amount('ఐదు వేలు') === 5000);
+p = L.parse('Reddy garu intlo enni rojulu selavu ayyindi', R.slice(0, 3)); ok('balance', p.type === 'bal' && p.emps[0].id === 2);
+ok('sum/undo/send/yes/no', L.parse('Nela lekka cheppu', R).type === 'sum' && L.parse('Tappu ayyindi, teeseyi', R).type === 'undo' && L.parse('Sharma gariki pampu', R.slice(0, 3)).type === 'send' && L.isYes('avunu') && L.isYes('అవును') && L.isNo('kaadu') && L.isNo('కాదు'));
+p = L.parse('Ninna Fatima aunty ki vellaledu', R.slice(0, 3)); ok('ninna=yesterday', p.items[0].date === -1);
+const ents = [{ emp: 1, date: L.iso(), kind: 'adv', amount: 2000 }, ...[1, 2, 3, 4].map(() => ({ emp: 1, date: L.iso(), kind: 'att', status: 'absent' }))];
+const c = L.calc(R[0], ents); ok('pay 2333, 26 days', c.pay === 2333 && c.worked === 26);

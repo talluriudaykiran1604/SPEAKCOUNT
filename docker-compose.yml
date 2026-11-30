@@ -1,0 +1,5 @@
+services:
+  hisaab-didi:
+    build: .
+    ports:
+      - "8080:80"
